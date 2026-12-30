@@ -14,7 +14,8 @@ object Games {
     val ID = Regex("[a-z0-9]([a-z0-9-]{0,40}[a-z0-9])?")
     private val CATEGORIES = setOf("cards", "board", "strategy", "action", "adventure",
         "horror", "puzzle", "arcade", "racing", "sports")
-    private val MODES = setOf("bot", "pass_and_play", "hotspot")
+    private val MODES = setOf("offline", "hotspot", "lan", "bluetooth", "online",
+        "bot", "pass_and_play") // القيمتان الأخيرتان قديمتان وتعاملان كـ offline
     private const val HOST = ".wog.invalid"
 
     fun dir(c: Context) = File(c.filesDir, "games").apply { mkdirs() }
@@ -107,6 +108,8 @@ object Games {
             else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
                 ?: "application/octet-stream"
         }
-        return WebResourceResponse(mime, "utf-8", file.inputStream())
+        val csp = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:"
+        return WebResourceResponse(mime, "utf-8", 200, "OK",
+            mapOf("Content-Security-Policy" to csp), file.inputStream())
     }
 }

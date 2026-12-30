@@ -10,13 +10,25 @@ import android.webkit.*
 
 class GameActivity : Activity() {
     private lateinit var web: WebView
-    private var mode = "bot"
+    private var mode = "offline"
+    private var room = ""
+    private var maxPlayers = 2
+    private val net by lazy {
+        Net(applicationContext) { e ->
+            runOnUiThread {
+                if (!isDestroyed) web.evaluateJavascript("window.onWoG && onWoG($e)", null)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val id = intent.getStringExtra("id")!!
         mode = intent.getStringExtra("mode")!!
-        requestedOrientation = when (Games.manifest(this, id).optString("orientation")) {
+        val manifest = Games.manifest(this, id)
+        room = "$id@${manifest.getString("version")}"
+        maxPlayers = manifest.getJSONObject("players").getInt("max")
+        requestedOrientation = when (manifest.optString("orientation")) {
             "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
             "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -30,6 +42,7 @@ class GameActivity : Activity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                 Games.serve(this@GameActivity, request.url)
+                    ?: WebResourceResponse("text/plain", "utf-8", "".byteInputStream())
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                 request.url.host != "$id.wog.invalid"
         }
@@ -47,7 +60,7 @@ class GameActivity : Activity() {
 
     override fun onPause() { web.onPause(); super.onPause() }
     override fun onResume() { super.onResume(); web.onResume() }
-    override fun onDestroy() { web.destroy(); super.onDestroy() }
+    override fun onDestroy() { net.close(); web.destroy(); super.onDestroy() }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
@@ -58,6 +71,10 @@ class GameActivity : Activity() {
 
     inner class GameBridge {
         @JavascriptInterface fun getMode() = mode
+        @JavascriptInterface fun host() = net.host(room, maxPlayers)
+        @JavascriptInterface fun join() = net.join(room)
+        @JavascriptInterface fun send(to: Int, data: String) = net.send(to, data)
+        @JavascriptInterface fun leave() = net.close()
         @JavascriptInterface fun exitGame() = runOnUiThread { finish() }
     }
 }
