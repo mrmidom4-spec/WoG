@@ -21,3 +21,10 @@ button,label{font:inherit;color:var(--text);background:var(--card);border:0;bord
 #sections button.on{background:var(--bg);color:var(--accent);font-weight:700}
 label{display:flex;gap:12px;padding:15px;margin-bottom:8px}
 input{accent-color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game img{display:block;width:100%;max-width:130px;aspect-ratio:1;object-fit:cover;border-radius:10px;margin:0 auto 8px}
+.top{display:flex;justify-content:space-between}
+.top button{padding:10px 14px}
+.cover{display:block;width:100%;max-width:260px;aspect-ratio:1;object-fit:cover;border-radius:16px;margin:16px auto}
+.btn{display:block;width:100%;padding:15px;margin-top:10px}
+.primary{background:var(--accent);color:var(--bg);font-weight:700}
