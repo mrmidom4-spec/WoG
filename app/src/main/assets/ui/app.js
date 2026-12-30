@@ -26,9 +26,8 @@ function gamePage(g){
   return `<div class="top"><button data-act="del">🗑️ حذف</button>
     <button data-act="fav">${fav?'★ في المفضلة':'☆ أضف للمفضلة'}</button></div>
     <img class="cover" src="${g.cover}" alt=""><p>${esc(g.description.ar)}</p>
-    <button class="btn primary" data-act="start">ابدأ اللعب</button>
-    <div id="modes"></div>
-    <button class="btn" data-act="hot">HotSpot</button>`;
+    ${g.modes.some(m=>['offline','bot','pass_and_play'].includes(m))?'<button class="btn primary" data-mode="offline">ابدأ اللعب</button>':''}
+    ${g.modes.includes('hotspot')?'<button class="btn" data-mode="hotspot">HotSpot</button>':''}`;
 }
 
 function show(p){
@@ -64,7 +63,6 @@ $('view').onclick=e=>{
   const {open,act,mode}=b.dataset;
   if(open){back=page;current=open;show('game');}
   else if(mode)play(mode);
-  else if(act==='hot')Android.showMessage('Coming Soon…');
   else if(act==='fav'){
     const f=load('fav');
     save('fav',f.includes(current)?f.filter(i=>i!==current):[...f,current]);
@@ -74,12 +72,6 @@ $('view').onclick=e=>{
     for(const k of ['fav','recent'])save(k,load(k).filter(i=>i!==current));
     games=games.filter(x=>x.id!==current);
     show(back);
-  }else if(act==='start'){
-    const list=games.find(x=>x.id===current).modes.filter(m=>m!=='hotspot');
-    if(!list.length)Android.showMessage('هذه اللعبة تدعم HotSpot فقط');
-    else if(list.length===1)play(list[0]);
-    else $('modes').innerHTML=list.map(m=>
-      `<button class="btn" data-mode="${m}">${m==='bot'?'ضد الحاسوب':'مرّر والعب'}</button>`).join('');
   }
 };
 
