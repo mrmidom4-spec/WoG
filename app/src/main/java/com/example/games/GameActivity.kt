@@ -13,8 +13,9 @@ class GameActivity : Activity() {
     private var mode = "offline"
     private var room = ""
     private var maxPlayers = 2
+    private lateinit var store: Session
     private val net by lazy {
-        Net(applicationContext) { e ->
+        Net(applicationContext, store) { e ->
             runOnUiThread {
                 if (!isDestroyed) web.evaluateJavascript("window.onWoG && onWoG($e)", null)
             }
@@ -27,6 +28,7 @@ class GameActivity : Activity() {
         mode = intent.getStringExtra("mode")!!
         val manifest = Games.manifest(this, id)
         room = "$id@${manifest.getString("version")}"
+        store = Session(this, id, room)
         maxPlayers = manifest.getJSONObject("players").getInt("max")
         requestedOrientation = when (manifest.optString("orientation")) {
             "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -75,6 +77,9 @@ class GameActivity : Activity() {
         @JavascriptInterface fun join() = net.join(room)
         @JavascriptInterface fun send(to: Int, data: String) = net.send(to, data)
         @JavascriptInterface fun leave() = net.close()
+        @JavascriptInterface fun saveState(state: String) = net.save(state)
+        @JavascriptInterface fun getSavedState() = store.load()?.optString("state") ?: ""
+        @JavascriptInterface fun endSession() = store.delete()
         @JavascriptInterface fun exitGame() = runOnUiThread { finish() }
     }
 }

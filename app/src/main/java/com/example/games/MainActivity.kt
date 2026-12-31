@@ -68,6 +68,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun deleteGame(id: String) = runOnUiThread {
             if (id.matches(Games.ID)) {
                 java.io.File(Games.dir(this@MainActivity), id).deleteRecursively()
+                java.io.File(filesDir, "sessions/$id.json").delete()
                 WebStorage.getInstance().deleteOrigin(Games.origin(id))
             }
         }

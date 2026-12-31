@@ -14,7 +14,7 @@ import kotlin.concurrent.thread
 private const val PORT = 47821
 
 /** اتصال HotSpot: المضيف (رقمه 0) يمرر الرسائل، ومنطق اللعبة داخل اللعبة نفسها */
-class Net(private val context: Context, private val emit: (JSONObject) -> Unit) {
+class Net(private val context: Context, private val store: Session, private val emit: (JSONObject) -> Unit) {
     private class Peer(private val socket: Socket) {
         private val writer = Executors.newSingleThreadScheduledExecutor()
 
@@ -38,7 +38,7 @@ class Net(private val context: Context, private val emit: (JSONObject) -> Unit) 
         }
     }
 
-    private var server: ServerSocket? = null
+    @Volatile private var server: ServerSocket? = null
     @Volatile private var hostPeer: Peer? = null
     @Volatile private var session = 0
     private val guests = ConcurrentHashMap<Int, Peer>()
@@ -55,6 +55,16 @@ class Net(private val context: Context, private val emit: (JSONObject) -> Unit) 
     fun host(room: String, max: Int) {
         close()
         val current = session
+        // استعادة مقاعد اللاعبين من الجلسة المحفوظة
+        store.load()?.optJSONObject("seats")?.let { saved ->
+            synchronized(seats) { saved.keys().forEach { seats[it] = saved.getInt(it) } }
+        }
+        thread {
+            while (current == session) {
+                store.touch()
+                Thread.sleep(10_000)
+            }
+        }
         thread {
             runCatching {
                 val s = ServerSocket()
@@ -92,6 +102,10 @@ class Net(private val context: Context, private val emit: (JSONObject) -> Unit) 
         }
         peer.close()
         if (id > 0 && guests.remove(id, peer)) emit(event("player_left").put("id", id))
+    }
+
+    fun save(state: String) {
+        if (server != null) synchronized(seats) { store.save(state, HashMap(seats)) }
     }
 
     /** المضيف هو بوابة شبكة الواي فاي (صاحب نقطة الاتصال) */
